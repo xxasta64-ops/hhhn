@@ -1,4 +1,4 @@
-name: Build 3AMOO SENSI v4 Pro APK
+name: Build 3AMOO SENSI v6 Gaming Center APK
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip any project archive and locate Gradle root
+      - name: Unzip project archive and locate Gradle root
         run: |
           for z in *.zip; do
             if [ -f "$z" ]; then
@@ -21,14 +21,12 @@ jobs:
           done
           SETTINGS_FILE=$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle.kts not found anywhere in repository!"
-            ls -la
+            echo "ERROR: settings.gradle.kts not found!"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Found Gradle project at: $PROJECT_DIR"
           if [ "$PROJECT_DIR" != "." ]; then
-            cp -rf "$PROJECT_DIR"/* .
+            cp -rf "$PROJECT_DIR"/. .
           fi
 
       - name: Set up JDK 17
@@ -41,10 +39,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          if [ -x "./gradlew" ]; then
+            ./gradlew assembleDebug --console=plain --stacktrace
+          else
+            gradle assembleDebug --console=plain --stacktrace
+          fi
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: 3AMOO-SENSI-v4-Pro-debug
+          name: 3AMOO-SENSI-v6-GamingCenter-debug
           path: app/build/outputs/apk/debug/*.apk
