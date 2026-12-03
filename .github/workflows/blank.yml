@@ -12,15 +12,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip project archive if present
+      - name: Unzip any project archive and locate Gradle root
         run: |
-          for z in 3AMOO_SENSI_v4_Pro_Icon.zip 3AMOO_SENSI_v4_Pro.zip; do
+          for z in *.zip; do
             if [ -f "$z" ]; then
               unzip -o "$z"
             fi
           done
-          if [ -d "3AMOO_SENSI_v4_Pro" ]; then
-            cp -rf 3AMOO_SENSI_v4_Pro/* .
+          SETTINGS_FILE=$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts not found anywhere in repository!"
+            ls -la
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          echo "Found Gradle project at: $PROJECT_DIR"
+          if [ "$PROJECT_DIR" != "." ]; then
+            cp -rf "$PROJECT_DIR"/* .
           fi
 
       - name: Set up JDK 17
