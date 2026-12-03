@@ -1,0 +1,42 @@
+name: Build 3AMOO SENSI v4 Pro APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip project archive if present
+        run: |
+          for z in 3AMOO_SENSI_v4_Pro_Icon.zip 3AMOO_SENSI_v4_Pro.zip; do
+            if [ -f "$z" ]; then
+              unzip -o "$z"
+            fi
+          done
+          if [ -d "3AMOO_SENSI_v4_Pro" ]; then
+            cp -rf 3AMOO_SENSI_v4_Pro/* .
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3AMOO-SENSI-v4-Pro-debug
+          path: app/build/outputs/apk/debug/*.apk
