@@ -22,28 +22,36 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Extract Project Archive
+        run: |
+          set -e
+          ARCHIVE="3AMOO_SENSI_v6_GamingCenter_FIXED.zip"
+
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "ERROR: ZIP archive not found!"
+            ls -la
+            exit 1
+          fi
+
+          mkdir -p extracted-project
+          unzip -q "$ARCHIVE" -d extracted-project
+
+          echo "ZIP extracted successfully."
+          find extracted-project -maxdepth 3 -type f | head -100
 
       - name: Find Gradle Project
         id: project
-        shell: bash
         run: |
-          echo "Searching for Gradle project..."
-          find . -type f \( \
-            -name settings.gradle \
-            -o -name settings.gradle.kts \
-          \) -print
+          set -e
 
-          FILE=$(find . -type f \( \
+          FILE=$(find extracted-project -type f \( \
             -name settings.gradle \
             -o -name settings.gradle.kts \
           \) -print -quit)
 
           if [ -z "$FILE" ]; then
-            echo "ERROR: No Gradle settings file found."
-            echo "Repository contents:"
-            ls -la
+            echo "ERROR: settings.gradle not found inside ZIP!"
+            find extracted-project -maxdepth 5 -type f
             exit 1
           fi
 
@@ -51,9 +59,14 @@ jobs:
           echo "project_dir=$DIR" >> "$GITHUB_OUTPUT"
           echo "Project directory: $DIR"
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build Debug APK
         working-directory: ${{ steps.project.outputs.project_dir }}
         run: |
+          set -e
+
           if [ -f gradlew ]; then
             chmod +x gradlew
             ./gradlew :app:assembleDebug --stacktrace
@@ -65,5 +78,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 3AMOO-SENSI-DEBUG-APK
-          path: '**/build/outputs/apk/debug/*.apk'
+          path: extracted-project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
